@@ -1,13 +1,21 @@
 import { Map as MapLibreMap, ScaleControl } from "maplibre-gl";
-import type { AtlasSheet, Orientation, PageSize } from "./types";
+import type { AtlasSheet, Orientation, PageSize, RenderedBounds } from "./types";
 import { stagedPixelSize } from "./render-scale";
 
 export interface SnapshotResult {
   /** `canvas.toDataURL("image/png")` of the rendered sheet. */
   dataUrl: string;
-  /** The MapLibre `ScaleControl`'s own markup, re-homed into the print footer. */
+  /**
+   * The MapLibre `ScaleControl`'s own markup, re-homed into the print footer.
+   * Its bar width is still in the offscreen canvas's CSS px — the caller
+   * rescales it to the printed map image (see `printedScaleFactor()`).
+   */
   scaleHtml: string;
   orientation: Orientation;
+  /** CSS size of the offscreen canvas the snapshot was taken from (its aspect ratio is the printed image's). */
+  canvasSize: { width: number; height: number };
+  /** The rendered extent, read back from the canvas corners (bearing 0 assumed for a meaningful W/S/E/N). */
+  bounds: RenderedBounds;
 }
 
 /**
@@ -37,8 +45,10 @@ export interface SnapshotResult {
  *     Found by clicking through this repo's own `docs/index.html` demo in a
  *     real browser (HANDOVER.md, 2026-09-08) — a static read of the source
  *     alone would not have caught it.
- *  5. The scale bar's pixel width is corrected by `renderScale`'s factor
- *     (see below) — a bug present in dwg7/zukaku itself (not just this
+ *  5. The scale bar's pixel width is corrected to the printed image's
+ *     shrink factor (done by the caller, index.ts — originally by
+ *     `renderScale`'s factor here, which missed the `object-fit: contain`
+ *     shrink every sheet gets, see adr/0003) — a bug present in dwg7/zukaku itself (not just this
  *     port), found the same way as #4. `ScaleControl` computes its bar's
  *     width against the offscreen canvas it's actually attached to; for a
  *     `renderScale`d sheet that canvas is inflated, but the map *image* it
@@ -116,16 +126,18 @@ export async function snapshotSheet(sheet: AtlasSheet, pageSize: PageSize): Prom
 
     const dataUrl = pageMap.getCanvas().toDataURL("image/png");
     const scaleEl = pageMap.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-scale");
-    if (scaleEl && sheet.renderScale) {
-      const factor = scaleFactor;
-      const widthPx = parseFloat(scaleEl.style.width);
-      if (!Number.isNaN(widthPx)) {
-        scaleEl.style.width = `${widthPx / factor}px`;
-      }
-    }
     const scaleHtml = scaleEl ? scaleEl.outerHTML : "";
 
-    return { dataUrl, scaleHtml, orientation };
+    // The extent actually drawn: unproject the canvas corners. With
+    // `bounds` + `padding` (an index sheet), this is wider than what was
+    // asked for; even without padding, fitBounds rounds the zoom.
+    const container = pageMap.getContainer();
+    const canvasSize = { width: container.clientWidth, height: container.clientHeight };
+    const nw = pageMap.unproject([0, 0]);
+    const se = pageMap.unproject([canvasSize.width, canvasSize.height]);
+    const bounds: RenderedBounds = [nw.lng, se.lat, se.lng, nw.lat];
+
+    return { dataUrl, scaleHtml, orientation, canvasSize, bounds };
   } finally {
     pageMap.remove(); // free the WebGL context before the next sheet
     stage.remove();

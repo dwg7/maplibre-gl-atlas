@@ -1,5 +1,6 @@
 import type { IControl, Map as MapLibreMap } from "maplibre-gl";
 import { generateBaseCss, generateLayoutCss, resolvePageSize } from "./layout";
+import { buildSheetSection } from "./sheet";
 import { computeBaseOrientation, generateStrategyCss, resolveStrategy } from "./strategy";
 import { snapshotSheet } from "./snapshot";
 import { ReviewPanel, generateReviewCss } from "./review";
@@ -15,7 +16,12 @@ export type {
   PageSize,
   PrintStrategy,
   PrintStrategyOption,
+  RectMm,
+  RenderedBounds,
+  SheetGeometry,
+  SheetGeoref,
 } from "./types";
+export { ARUCO_4X4_50, placeMarkers, qrMatrix } from "./georef";
 export { isLikelyWindows, choosePrintStrategy } from "./strategy";
 export { ReviewPanel } from "./review";
 export type { ReviewMapLike, ReviewPanelOptions } from "./review";
@@ -205,9 +211,11 @@ export class AtlasControl implements IControl {
 
       for (const sheet of sheets) {
         const orientation = sheetOrientation(sheet);
-        const { dataUrl, scaleHtml } = await snapshotSheet(sheet, this.options.pageSize);
+        const snap = await snapshotSheet(sheet, this.options.pageSize);
         const rotated = strategy === "rotate" && orientation !== baseOrientation;
-        printRoot.appendChild(buildSheetSection(sheet, orientation, rotated, dataUrl, scaleHtml));
+        printRoot.appendChild(
+          buildSheetSection(sheet, orientation, rotated, snap, this.options.pageSize, this.options.margin),
+        );
       }
     } catch (err) {
       this.handleError(err);
@@ -275,54 +283,4 @@ function warnAboutPitch(sheets: AtlasSheet[]): void {
         "cover page) that isn't meant to be tiled edge-to-edge with the others.",
     );
   }
-}
-
-function buildSheetSection(
-  sheet: AtlasSheet,
-  orientation: Orientation,
-  rotated: boolean,
-  dataUrl: string,
-  scaleHtml: string,
-): HTMLElement {
-  const section = document.createElement("section");
-  section.className = `print-page ${orientation}-page${sheet.className ? ` ${sheet.className}` : ""}`;
-
-  const inner = document.createElement("div");
-  inner.className = `print-page-inner ${orientation}-page${rotated ? " rotated" : ""}`;
-
-  const header = document.createElement("div");
-  header.className = "print-header";
-  if (sheet.headerLeft) {
-    const brand = document.createElement("div");
-    brand.className = "print-brand";
-    brand.textContent = sheet.headerLeft;
-    header.appendChild(brand);
-  }
-  if (sheet.headerRight) {
-    const ref = document.createElement("div");
-    ref.className = "print-ref";
-    ref.textContent = sheet.headerRight;
-    header.appendChild(ref);
-  }
-  inner.appendChild(header);
-
-  const mapBox = document.createElement("div");
-  mapBox.className = "print-map";
-  const img = document.createElement("img");
-  img.src = dataUrl;
-  img.alt = "";
-  mapBox.appendChild(img);
-  inner.appendChild(mapBox);
-
-  if (sheet.footer !== false) {
-    const footer = document.createElement("div");
-    footer.className = "print-footer";
-    // scaleHtml is MapLibre's own ScaleControl markup — not user-supplied,
-    // safe to carry over as static HTML (see snapshot.ts).
-    footer.innerHTML = scaleHtml;
-    inner.appendChild(footer);
-  }
-
-  section.appendChild(inner);
-  return section;
 }

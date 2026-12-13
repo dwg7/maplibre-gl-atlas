@@ -36,6 +36,10 @@ MapLibre GL JS用の`map.addControl()`スタイルのコントロール。ブラ
   ポリシーを継承。
 - `bearing`(完全サポート、正射影の画面内回転)、`pitch`(APIとしては残すが、
   透視投影による縮尺不整合を警告する——README参照)。
+- `georef`(オプトイン)——地図画像の外側に、ArUco の目印・QR・その文字列・方位記号・
+  隣接シート名を SVG で描く。QR の文字列は呼び出し側のコールバックが、描画から
+  読み戻した bbox を使って作る。ライブラリは QR の形式を知らない
+  ([adr/0003](adr/0003-georeference-cues.md))——`src/georef.ts`、`src/sheet.ts`
 - 組み込みトリガーボタン(`showButton`、既定true)。
 - `review()`——印刷前に「どこを・何枚」を確認・調整できる対話的ステップ。
   組み込みボタンの既定の入口(`confirm`、既定true)。`sheets`と`decorate`と
