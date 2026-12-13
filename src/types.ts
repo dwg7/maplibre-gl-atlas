@@ -133,6 +133,61 @@ export interface AtlasSheet {
 
   /** Extra class name(s) applied to this sheet's `.print-page` element. */
   className?: string;
+
+  /**
+   * Opt-in georeference cues printed strictly outside the map image (never
+   * over it): ArUco fiducials at the map's corners and side midpoints, a QR
+   * code of caller-supplied text, neighbouring-sheet labels and a north
+   * arrow — so that a scanned sheet can be georeferenced from the paper
+   * alone. When set, the map box is laid out at the snapshot's exact
+   * rectangle (no letterbox bands), and the rendered bounds are read back
+   * from the offscreen map. See adr/0003; the geometry follows
+   * dwg7/zukaku's sheet spec ZK1. Leave unset for the previous layout.
+   */
+  georef?: SheetGeoref;
+}
+
+/** A rectangle on the printed page, in millimeters, in the sheet's own orientation (origin top-left). */
+export interface RectMm {
+  x: Millimeters;
+  y: Millimeters;
+  width: Millimeters;
+  height: Millimeters;
+}
+
+/** [west, south, east, north] in degrees, as actually rendered (read back from the offscreen map). */
+export type RenderedBounds = [number, number, number, number];
+
+/** What a sheet's `georef.code()` callback receives. */
+export interface SheetGeometry {
+  /** The rendered map's extent, read back from the offscreen map's canvas corners — not the requested bounds. */
+  bounds: RenderedBounds;
+  /** Where the map image sits on the printed page (mm, sheet orientation). Cues are placed outside this rectangle. */
+  mapRect: RectMm;
+}
+
+/** See `AtlasSheet.georef`. */
+export interface SheetGeoref {
+  /**
+   * Text for the QR code, also printed beside it. Called after the sheet is
+   * rendered, with the bounds read back from the render (not the requested
+   * bounds) and the map's rectangle on the page. Keep it short and, for a
+   * compact code, to QR alphanumeric characters (0–9, A–Z, space, `.`, `-`).
+   * Omit for no QR.
+   */
+  code?: (geometry: SheetGeometry) => string;
+
+  /** Draw ArUco `DICT_4X4_50` markers 0–7. @default true */
+  fiducials?: boolean;
+
+  /** Include the side-midpoint markers (IDs 4–7), not only the corners (0–3). @default true */
+  midpoints?: boolean;
+
+  /** Labels printed beside the side-midpoint markers, e.g. the neighbouring sheet's reference. */
+  edgeLabels?: { top?: string; right?: string; bottom?: string; left?: string };
+
+  /** Print a north arrow next to the scale bar. @default true */
+  northArrow?: boolean;
 }
 
 export interface AtlasControlOptions {
