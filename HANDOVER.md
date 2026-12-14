@@ -347,6 +347,14 @@ zukakuでhfuさんがサイトの印刷結果を見て見つけた2件への対�
 - READMEに`maplibre-gl.css`が前提であることを追記。
 - テスト: `tests/layout.test.ts`にneatlineのケースを追加(全48件)。
 
+## 2026-12-13: `georef`(ジオリファレンス用の手がかり)、スケールバーの縮尺の修正
+
+- `src/georef.ts`(目印・QR・配置の計算)、`src/sheet.ts`(シート組み立て、`index.ts`から移動)、
+  `tests/georef.test.ts`・`tests/sheet.test.ts`。[adr/0003](adr/0003-georeference-cues.md)。
+- スケールバーの幅に「印刷上の地図の幅 ÷ キャンバス幅」を掛けるようにした(約17%の過大を修正)。
+- **未確認**: 実 PDF での目視。作業環境で Chromium が取れず、zukaku の `npm run atlas` を
+  実行できなかった。
+
 ## 次にやること
 
 **方針(2026-09-10、hfuさん指示)**: ①「Atlasモードを JS側からenableできる

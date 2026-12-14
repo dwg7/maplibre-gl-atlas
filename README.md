@@ -156,9 +156,29 @@ interface AtlasSheet {
   headerLeft?: string; headerRight?: string;
   footer?: "scale" | false; // default "scale"
   decorate?: (map: MapLibreMap) => void | Promise<void>;
+  georef?: SheetGeoref; // opt-in georeference cues, see below
   className?: string;
 }
+
+interface SheetGeoref {
+  code?: (geometry: { bounds: [W, S, E, N]; mapRect: RectMm }) => string; // QR text
+  fiducials?: boolean;  // default true — ArUco DICT_4X4_50 markers at the 4 corners
+  midpoints?: boolean;  // default true — and at the 4 side midpoints
+  edgeLabels?: { top?: string; right?: string; bottom?: string; left?: string };
+  northArrow?: boolean; // default true
+}
 ```
+
+### Georeference cues (`georef`)
+
+With `georef`, a sheet gets machine-readable cues drawn **outside** the map
+image, never on it: ArUco markers one white cell away from the map corners
+and side midpoints, a QR code with the text your `code()` callback returns
+(plus that text in print), a north arrow, and neighbour labels. `bounds`
+passed to `code()` is read back from the rendered canvas, so it matches
+what is printed. If the margin is too small, the cues shrink first, then
+the map. The control does not define the QR format; dwg7/zukaku's ZK1 is
+one. See [adr/0003](adr/0003-georeference-cues.md).
 
 ### `bearing` and `pitch`
 

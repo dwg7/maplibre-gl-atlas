@@ -104,6 +104,8 @@ export function generateLayoutCss(margin?: MarginInput, neatline = true): string
     align-items: center;
   }
   #maplibre-gl-atlas-print-root .print-page-inner .print-footer .maplibregl-ctrl-scale { margin: 0; font-size: ${scaleFontMm}mm; }
+  #maplibre-gl-atlas-print-root .print-page-inner .print-footer .print-north { display: block; flex: none; }
+  #maplibre-gl-atlas-print-root .print-page-inner .print-georef { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
 }
 `;
 }
